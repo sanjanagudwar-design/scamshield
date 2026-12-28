@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { createWorker } from 'tesseract.js';
 import {
   SearchCheck,
   Lock,
@@ -15,6 +16,7 @@ import {
   Smartphone,
   PhoneCall,
   EyeOff,
+  ScanText,
 } from 'lucide-react';
 import { checkMessage } from '../api.js';
 import { runLocalPreviewCheck } from '../lib/localPreview.js';
@@ -54,19 +56,55 @@ export default function HomePage({ language, t }) {
   const [text, setText] = useState('');
   const [imagePreview, setImagePreview] = useState('');
   const [imageName, setImageName] = useState('');
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrStatus, setOcrStatus] = useState('');
   const [audioName, setAudioName] = useState('');
   const [recording, setRecording] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  function handleImageUpload(e) {
+  async function handleImageUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
     setImageName(file.name);
     const reader = new FileReader();
     reader.onload = () => setImagePreview(reader.result);
     reader.readAsDataURL(file);
+
+    // Real 100% client-side OCR via Tesseract.js (image never leaves the browser)
+    setOcrLoading(true);
+    setOcrProgress(0);
+    setOcrStatus('Preparing OCR engine...');
+    let worker;
+    try {
+      worker = await createWorker('eng', 1, {
+        logger: (m) => {
+          if (m.status) setOcrStatus(m.status);
+          if (typeof m.progress === 'number') setOcrProgress(Math.round(m.progress * 100));
+        },
+      });
+      const {
+        data: { text: extracted },
+      } = await worker.recognize(file);
+      const cleaned = (extracted || '').trim();
+      if (cleaned) {
+        setText(cleaned);
+        setOcrStatus('Text extracted — review below and click Check Now.');
+      } else {
+        setOcrStatus('No clear text detected. Try a sharper screenshot or type it below.');
+      }
+    } catch {
+      setOcrStatus('');
+      setError('Could not extract text from this image. You can type the message manually below.');
+    } finally {
+      if (worker) {
+        await worker.terminate().catch(() => {});
+      }
+      setOcrLoading(false);
+    }
   }
 
   function toggleVoiceRecording() {
@@ -119,11 +157,11 @@ export default function HomePage({ language, t }) {
 
       {/* Main Flat Scanner Card */}
       <section className="ss-card rounded-xl overflow-hidden">
-        <div className="flex items-center gap-1 border-b border-[#232933] bg-[#161B22] px-3 pt-2">
+        <div className="flex items-center gap-1 border-b border-[#232933] bg-[#161B22] px-3 pt-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setTab('text')}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               tab === 'text'
                 ? 'border-[#2F81F7] text-[#E6EDF3]'
                 : 'border-transparent text-[#8B949E] hover:text-[#E6EDF3]'
@@ -134,18 +172,18 @@ export default function HomePage({ language, t }) {
           <button
             type="button"
             onClick={() => setTab('image')}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               tab === 'image'
                 ? 'border-[#2F81F7] text-[#E6EDF3]'
                 : 'border-transparent text-[#8B949E] hover:text-[#E6EDF3]'
             }`}
           >
-            <ImagePlus className="w-3.5 h-3.5" /> Screenshot
+            <ImagePlus className="w-3.5 h-3.5" /> Screenshot (OCR)
           </button>
           <button
             type="button"
             onClick={() => setTab('voice')}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               tab === 'voice'
                 ? 'border-[#2F81F7] text-[#E6EDF3]'
                 : 'border-transparent text-[#8B949E] hover:text-[#E6EDF3]'
@@ -158,17 +196,43 @@ export default function HomePage({ language, t }) {
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
           {tab === 'image' && (
             <div className="rounded-lg border border-dashed border-[#30363D] bg-[#0B0D10] p-5 text-center">
-              <ImagePlus className="w-6 h-6 mx-auto text-[#8B949E] mb-2" />
+              <ScanText className="w-6 h-6 mx-auto text-[#2F81F7] mb-2" />
               <p className="text-sm font-medium text-[#E6EDF3]">
                 Upload SMS, WhatsApp, or UPI screenshot
               </p>
               <p className="text-xs text-[#8B949E] mt-1">
-                Preview stays in your browser. Type or paste the message text below to scan.
+                Private in-browser OCR extracts the text automatically — your image never leaves
+                your device.
               </p>
-              <label className="mt-3 inline-block px-3 py-1.5 rounded-md border border-[#30363D] bg-[#161B22] hover:bg-[#1F252E] text-[#E6EDF3] text-xs font-medium cursor-pointer">
-                Choose image
-                <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+              <label className="mt-3 inline-block px-3.5 py-1.5 rounded-md border border-[#30363D] bg-[#161B22] hover:bg-[#1F252E] text-[#E6EDF3] text-xs font-medium cursor-pointer">
+                {ocrLoading ? 'Scanning image...' : 'Choose image'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={ocrLoading}
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
               </label>
+
+              {ocrLoading && (
+                <div className="mt-4 max-w-xs mx-auto space-y-1.5">
+                  <div className="h-1.5 w-full rounded-full bg-[#232933] overflow-hidden">
+                    <div
+                      className="h-full bg-[#2F81F7] transition-all duration-150"
+                      style={{ width: `${ocrProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] font-mono text-[#8B949E]">
+                    {ocrStatus} ({ocrProgress}%)
+                  </p>
+                </div>
+              )}
+
+              {!ocrLoading && ocrStatus && (
+                <p className="mt-3 text-xs text-[#3FB950]">{ocrStatus}</p>
+              )}
+
               {imagePreview && (
                 <div className="mt-3">
                   <img
@@ -195,7 +259,9 @@ export default function HomePage({ language, t }) {
                 {recording ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
               </button>
               <p className="text-xs font-medium text-[#E6EDF3]">
-                {recording ? 'Listening... speak clearly' : 'Tap microphone to transcribe a suspicious call'}
+                {recording
+                  ? 'Listening... speak clearly'
+                  : 'Tap microphone to transcribe a suspicious call'}
               </p>
               <label className="inline-block text-xs text-[#2F81F7] hover:underline cursor-pointer">
                 Attach audio file (preview)
@@ -240,7 +306,7 @@ export default function HomePage({ language, t }) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || ocrLoading}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2F81F7] hover:bg-[#388BFD] text-white text-sm font-medium px-5 py-2.5 transition-colors cursor-pointer disabled:opacity-60"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <SearchCheck className="w-4 h-4" />}
