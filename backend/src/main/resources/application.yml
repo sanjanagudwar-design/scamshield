@@ -4,7 +4,20 @@ server:
 spring:
   application:
     name: scamshield-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/scamshield}
+    username: ${DATABASE_USERNAME:scamshield}
+    password: ${DATABASE_PASSWORD:scamshield_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
 
 scamshield:
   cors:
     allowed-origins: ${SCAMSHIELD_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  ai:
+    provider: ${SCAMSHIELD_AI_PROVIDER:gemini}
+    api-key: ${SCAMSHIELD_AI_API_KEY:}
+    model: ${SCAMSHIELD_AI_MODEL:gemini-2.0-flash}
+    openai-base-url: ${SCAMSHIELD_AI_BASE_URL:https://api.openai.com/v1}
