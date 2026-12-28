@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: scamshield-postgres
+    environment:
+      POSTGRES_DB: scamshield
+      POSTGRES_USER: scamshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scamshield_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - scamshield_pgdata:/var/lib/postgresql/data
+
+volumes:
+  scamshield_pgdata:
