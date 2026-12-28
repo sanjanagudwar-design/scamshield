@@ -1,36 +1,66 @@
 import { Link, NavLink } from 'react-router-dom';
-import { ShieldCheck, Sun, Moon } from 'lucide-react';
+import { ShieldCheck, LogOut } from 'lucide-react';
+import { LANGUAGES } from '../i18n/translations.js';
 
-export default function Navbar({ darkMode, onToggleDarkMode }) {
+export default function Navbar({ language, onLanguageChange, t, user, onLogout }) {
   const linkClass = ({ isActive }) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+    `px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-emerald-600 text-white'
-        : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-800'
+        ? 'bg-[#161B22] text-[#E6EDF3] border border-[#232933]'
+        : 'text-[#8B949E] border border-transparent hover:text-[#E6EDF3]'
     }`;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
-      <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2 font-bold text-lg tracking-tight">
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-600 text-white">
-            <ShieldCheck className="w-5 h-5" />
+    <header className="sticky top-0 z-30 border-b border-[#232933] bg-[#0B0D10]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <Link to="/" className="flex items-center gap-2 shrink-0">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-[#12161C] border border-[#232933] text-[#2F81F7]">
+            <ShieldCheck className="w-4 h-4" />
           </span>
-          <span>ScamShield</span>
+          <span className="text-[15px] font-semibold tracking-tight text-[#E6EDF3] hidden sm:inline">
+            ScamShield
+          </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex items-center gap-1">
           <NavLink to="/" end className={linkClass}>
-            Check
+            {t.navCheck}
           </NavLink>
-          <button
-            type="button"
-            onClick={onToggleDarkMode}
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="ml-1 p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <NavLink to="/reports" className={linkClass}>
+            {t.navReports}
+          </NavLink>
+          <NavLink to="/help" className={linkClass}>
+            {t.navHelp}
+          </NavLink>
+
+          <div className="hidden md:flex items-center rounded-md border border-[#232933] bg-[#12161C] p-0.5 ml-2">
+            {LANGUAGES.map((lang) => (
+              <button
+                key={lang.code}
+                type="button"
+                onClick={() => onLanguageChange(lang.code)}
+                className={`px-2 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                  language === lang.code
+                    ? 'bg-[#2F81F7] text-white'
+                    : 'text-[#8B949E] hover:text-[#E6EDF3]'
+                }`}
+              >
+                {lang.label}
+              </button>
+            ))}
+          </div>
+
+          {user && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign out"
+              className="ml-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#232933] bg-[#12161C] text-[#8B949E] hover:text-[#E6EDF3] text-xs font-medium transition-colors cursor-pointer"
+            >
+              <span className="hidden sm:inline">{user.name}</span>
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          )}
         </nav>
       </div>
     </header>
