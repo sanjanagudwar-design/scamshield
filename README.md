@@ -2,6 +2,12 @@
 
 **Check suspicious messages, job offers, UPI requests, and links in India — before you click, pay, accept, share, or forward anything.**
 
+## Live Demo
+- **Website (GitHub Pages):** https://sanjanagudwar-design.github.io/scamshield/
+- **Repository:** https://github.com/sanjanagudwar-design/scamshield
+
+> **Note:** The live GitHub Pages site runs the full React frontend (with local rule-based preview, in-browser screenshot OCR, EN / हिन्दी / मराठी, and Voice Assistant). To use PostgreSQL Community Reports and optional backend AI explanations, run the Spring Boot backend locally using the setup steps below.
+
 ## Tech Stack
 - **Frontend:** React 18, Vite, Tailwind CSS v4, React Router, Lucide Icons
 - **Backend:** Java 17+, Spring Boot 3.4, Spring Data JPA, REST API
