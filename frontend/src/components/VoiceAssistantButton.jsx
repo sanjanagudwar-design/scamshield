@@ -11,14 +11,26 @@ const HELP_TIPS = {
 export default function VoiceAssistantButton({ language = 'en' }) {
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const navigate = useNavigate();
 
   function speakHelp() {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) {
+      setTranscript('Text-to-speech is not supported in this browser.');
+      return;
+    }
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(HELP_TIPS[language] || HELP_TIPS.en);
     utter.lang = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN';
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    setSpeaking(true);
     window.speechSynthesis.speak(utter);
   }
 
@@ -44,7 +56,15 @@ export default function VoiceAssistantButton({ language = 'en' }) {
       else if (cmd.includes('sign up')) navigate('/signup');
       else if (cmd.includes('home') || cmd.includes('check')) navigate('/');
     };
-    rec.onerror = () => setTranscript('Could not hear clearly. Please try again.');
+    rec.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setTranscript('Microphone permission blocked. Allow mic access in your browser bar.');
+      } else if (event.error === 'no-speech') {
+        setTranscript('No speech detected. Tap Speak and try again.');
+      } else {
+        setTranscript('Could not hear clearly. Please try again in Chrome or Edge.');
+      }
+    };
     rec.onend = () => setListening(false);
     rec.start();
   }
@@ -89,7 +109,7 @@ export default function VoiceAssistantButton({ language = 'en' }) {
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium border border-[#232933] bg-[#0B0D10] text-[#E6EDF3] hover:border-[#30363D] cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5" />
-              Read tips
+              {speaking ? 'Stop' : 'Read tips'}
             </button>
           </div>
 
