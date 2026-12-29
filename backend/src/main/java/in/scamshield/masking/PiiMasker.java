@@ -23,9 +23,9 @@ public class PiiMasker {
             "(?<![0-9])(?:[0-9]{4}[\\s-]?){3}[0-9]{1,7}(?![0-9])"
     );
 
-    // Account numbers explicitly labelled (9 to 18 digits)
+    // Account numbers explicitly labelled (9 to 18 digits), e.g. "Account No: 12345678901234"
     private static final Pattern ACCOUNT_WITH_LABEL = Pattern.compile(
-            "(?i)(\\b(?:a/c|ac|acct|account|acc)(?:\\s*(?:no\\.?|number|#|:|-|=))?\\s*)([0-9]{9,18})\\b"
+            "(?i)(\\b(?:a/c|ac|acct|account|acc)(?:\\s*(?:no\\.?|number|#))?\\s*(?:[:\\-=]\\s*)?)([0-9]{9,18})\\b"
     );
 
     // Indian mobile numbers with optional +91 / 91 / 0 prefix and optional space/hyphen
@@ -54,8 +54,8 @@ public class PiiMasker {
 
         String result = input;
         result = replaceGroup2(OTP_WITH_LABEL, result, "[OTP_MASKED]");
-        result = CARD_NUMBER.matcher(result).replaceAll("[CARD_MASKED]");
         result = replaceGroup2(ACCOUNT_WITH_LABEL, result, "[ACCOUNT_MASKED]");
+        result = CARD_NUMBER.matcher(result).replaceAll("[CARD_MASKED]");
         result = INDIAN_PHONE.matcher(result).replaceAll("[PHONE_MASKED]");
         result = LONG_ACCOUNT_NUMBER.matcher(result).replaceAll("[ACCOUNT_MASKED]");
         result = UPI_ID.matcher(result).replaceAll("[UPI_MASKED]");
