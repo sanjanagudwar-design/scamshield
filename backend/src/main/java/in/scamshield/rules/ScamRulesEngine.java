@@ -197,6 +197,9 @@ public class ScamRulesEngine {
     private List<RuleMatch> deduplicateOverlaps(List<RuleMatch> matches) {
         List<RuleMatch> sorted = new ArrayList<>(matches);
         sorted.sort(Comparator.comparingInt(RuleMatch::points).reversed()
+                .thenComparing((a, b) -> Integer.compare(
+                        b.endIndex() - b.startIndex(),
+                        a.endIndex() - a.startIndex()))
                 .thenComparingInt(RuleMatch::startIndex));
 
         List<RuleMatch> accepted = new ArrayList<>();
